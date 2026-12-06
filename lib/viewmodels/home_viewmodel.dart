@@ -2,8 +2,8 @@ import 'package:flutter/foundation.dart';
 
 import '../models/meal.dart';
 import '../models/meal_fetch_result.dart';
-import '../repositories/meal_repository.dart';
-import '../services/meal_api_exception.dart';
+import '../services/exceptions/meal_api_exception.dart';
+import '../services/meal_catalog_service.dart';
 
 enum HomeViewState {
   initial,
@@ -30,10 +30,10 @@ enum MealLoadFailure {
 /// Riverpod `favoritesProvider` in `lib/state/favorites_providers.dart`.
 class HomeViewModel extends ChangeNotifier {
   HomeViewModel({
-    required this.mealRepository,
+    required this.mealService,
   });
 
-  final MealRepository mealRepository;
+  final MealCatalogService mealService;
 
   HomeViewState _state = HomeViewState.initial;
   List<Meal> _meals = const [];
@@ -64,7 +64,7 @@ class HomeViewModel extends ChangeNotifier {
   Future<void> loadMeals() async {
     if (_state == HomeViewState.loading) return;
     _activeQuery = '';
-    await _loadFrom(mealRepository.getMeals);
+    await _loadFrom(mealService.getMeals);
   }
 
   Future<void> searchMeals(String query) async {
@@ -77,7 +77,7 @@ class HomeViewModel extends ChangeNotifier {
     }
 
     _activeQuery = trimmed;
-    await _loadFrom(() => mealRepository.getMeals(query: trimmed));
+    await _loadFrom(() => mealService.getMeals(query: trimmed));
   }
 
   Future<void> clearSearch() => loadMeals();

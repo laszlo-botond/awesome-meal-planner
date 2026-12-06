@@ -1,5 +1,5 @@
 import '../models/meal_fetch_result.dart';
-import 'meal_cache.dart';
+import '../services/meal_cache.dart';
 import 'meal_data_source.dart';
 
 /// Decorator that adds offline display and caching to any data source.

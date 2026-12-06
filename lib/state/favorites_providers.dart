@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../repositories/favorites_repository.dart';
 import '../repositories/shared_preferences_favorites_repository.dart';
+import '../services/favorites_service.dart';
 
 /// The persistence plugin instance is supplied by the composition root in
 /// `main()` via a ProviderScope override, so no async provider is needed here.
@@ -12,6 +13,11 @@ final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
 
 final favoritesRepositoryProvider = Provider<FavoritesRepository>((ref) {
   return SharedPreferencesFavoritesRepository(ref.watch(sharedPreferencesProvider));
+});
+
+/// State -> Service -> Repository -> storage (see FavoritesController below).
+final favoritesServiceProvider = Provider<FavoritesService>((ref) {
+  return FavoritesService(repository: ref.watch(favoritesRepositoryProvider));
 });
 
 /// Favorite state: ids plus an optional persistence error message.
@@ -48,7 +54,7 @@ class FavoritesController extends Notifier<FavoritesState> {
 
   Future<void> initialize() async {
     try {
-      final ids = await ref.read(favoritesRepositoryProvider).loadFavoriteIds();
+      final ids = await ref.read(favoritesServiceProvider).loadFavoriteIds();
       state = FavoritesState(ids: ids);
     } on Object {
       state = const FavoritesState(
@@ -71,7 +77,7 @@ class FavoritesController extends Notifier<FavoritesState> {
     state = previous.copyWith(ids: updated);
 
     try {
-      await ref.read(favoritesRepositoryProvider).saveFavoriteIds(updated);
+      await ref.read(favoritesServiceProvider).saveFavoriteIds(updated);
       state = state.copyWith(clearError: true);
     } on Object {
       state = previous.copyWith(

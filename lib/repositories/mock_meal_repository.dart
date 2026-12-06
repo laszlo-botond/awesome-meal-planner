@@ -1,5 +1,5 @@
 import '../models/meal_fetch_result.dart';
-import '../services/meal_data_source.dart';
+import '../data_sources/meal_data_source.dart';
 import 'meal_repository.dart';
 
 class MockMealRepository implements MealRepository {

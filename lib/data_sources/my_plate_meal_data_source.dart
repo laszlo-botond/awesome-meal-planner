@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 import '../models/meal.dart';
 import '../models/meal_fetch_result.dart';
 import '../models/my_plate_recipe_dto.dart';
-import 'meal_api_exception.dart';
+import '../services/exceptions/meal_api_exception.dart';
 import 'meal_data_source.dart';
 
 /// HTTP implementation backed by the public MyPlate.food recipe API.

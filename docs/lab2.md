@@ -5,19 +5,20 @@
 The static, mock-fed UI became a data-driven app. Recipes are loaded from a public REST API, parsed into typed Dart models, and cached for offline display.
 Loading, error and empty states are explicit; recipes can be searched and marked as favorites on three screens, and favorites are persisted locally so they survive a restart.
 Favorites now have a dedicated screen instead of a
-strip on the home feed. All data logic sits behind repositories and data sources; screens only talk to a shared ViewModel.
+strip on the home feed. All data logic sits behind services, repositories and
+data sources; screens only talk to ViewModels/state controllers.
 
 ### Architecture decisions
 
-- **Data layer stays behind interfaces.** `MealDataSource` is the low-level transport contract; `MyPlateMealDataSource` implements it with `package:http`, an injectable client and a 15 s timeout. `MealRepository` remains the domain-facing boundary; `ApiMealRepository` is the default implementation and the mock implementations are still injectable. Swapping providers therefore requires no changes to the ViewModel or screens.
+- **Data layer stays behind interfaces.** `MealDataSource` is the low-level transport contract; `MyPlateMealDataSource` implements it with `package:http`, an injectable client and a 15 s timeout. `MealRepository` is the boundary below the service layer; `ApiMealRepository` is the default implementation and the mock implementations are still injectable. `MealCatalogService` sits between the ViewModel and the repository, so swapping providers requires no changes to the ViewModel or screens.
 
 - **DTO separate from domain model.** `MyPlateRecipeDetail.fromJson()` mirrors the raw API shape (including the nutrition array and food-group objects) and `toMeal()` produces the typed `Meal` used by the UI. API field names, nulls and cleanup never leak into screens. `Meal.toJson()`/`fromJson()` exist only for the offline cache. Food-group objects are mapped to readable labels and the category comes from the list endpoint, so the recipe header never shows raw JSON.
 
 - **Typed error handling.** Sealed `MealDataSourceException` subclasses (network / server / response) are mapped once in the ViewModel to a `MealLoadFailure` enum. Each failure kind has its own message, and the retry button re-runs the active search or the catalog load.
 
-- **Catalog state in a shared ViewModel.** `main.dart` is the composition root: it initializes the persistence plugin and injects the meal repository into a single `HomeViewModel`. HomeScreen and FavoritesScreen observe it with `AnimatedBuilder` for loading/search/offline state. This part of the original architecture was kept unchanged.
+- **Catalog state in a shared ViewModel.** `main.dart` is the composition root: it initializes the persistence plugin and injects `MealCatalogService` into a single `HomeViewModel`. The service delegates to `MealRepository` → `MealDataSource`. HomeScreen and FavoritesScreen observe the ViewModel with `AnimatedBuilder` for loading/search/offline state.
 
-- **Favorite state in Riverpod (see below).** `FavoritesRepository` abstracts persistence and `SharedPreferencesFavoritesRepository` stores a sorted id list. Ids stay valid when recipes are re-fetched. Toggles update the UI optimistically and roll back if writing fails.
+- **Favorite state in Riverpod (see below).** `FavoritesService` sits between the Riverpod controller and `FavoritesRepository`; `SharedPreferencesFavoritesRepository` stores a sorted id list. Ids stay valid when recipes are re-fetched. Toggles update the UI optimistically and roll back if writing fails.
 
 - **Shared widgets, existing design tokens.** `FavoriteButton`, `MealCard` and `EmptyState` are reused across screens, keeping icon states, tooltips and hit areas identical. Brand colors (including the home avatar) now come from `AppColors` instead of hardcoded hex values; no new design tokens were needed.
 
@@ -29,7 +30,8 @@ field on `HomeViewModel`; they are owned by a dedicated Riverpod controller in
 
 - `favoritesRepositoryProvider` wraps `FavoritesRepository`, with the
   `SharedPreferences` instance supplied once by a `ProviderScope` override in
-  `main()` (composition root).
+  `main()` (composition root). `favoritesServiceProvider` wraps
+  `FavoritesService`, which the controller calls instead of the repository.
 - `FavoritesController extends Notifier<FavoritesState>` exposes
   `initialize()`, `isFavorite(id)` and `toggle(id)`. `FavoritesState` holds the
   id set plus an optional persistence error message.
@@ -89,13 +91,13 @@ Favorites moved out of the home feed into a dedicated `FavoritesScreen`. The hom
 | 8 | Shared favorite state | Riverpod `favoritesProvider` watched by all three screens |
 | 9 | Local favorite storage | `FavoritesRepository` / SharedPreferences (ids only) |
 | 10 | Survives restart | Riverpod controller loads ids from storage at startup |
-| 11 | UI / data separation | screens → viewmodel → repository → data source + cache |
+| 11 | UI / data separation | screens → viewmodel/state → service → repository → data source + cache |
 | 12 | Recipe search | search field → `/recipes?q=` (optional item, implemented) |
 | 13 | Offline display | cached catalog fallback + offline banner (optional, implemented) |
 | 14 | Cache | `MealCache` boundary + SharedPreferences implementation (optional, implemented) |
 
 ### Verification
 
-- `flutter analyze` — no issues; `flutter test` — 14 tests covering DTO mapping, time estimation, Riverpod favorite restore/toggle/rollback (with a fake repository override), catalog search/empty/cached states and cache fallback.
+- `flutter analyze` — no issues; `flutter test` — 24 tests covering DTO mapping, time estimation, Riverpod favorite restore/toggle/rollback (with a fake repository override), catalog search/empty/cached states, cache fallback and meal-plan validation.
 - On the emulator: real nutrition, images and category labels load; "View favorites" opens the dedicated screen; a favorite toggled on home is immediately shown in the detail and favorites screens, and survives a force-stop/relaunch through Riverpod + SharedPreferences; search, empty state and offline relaunch with the banner work.
 - Added `INTERNET` permission to the release manifest and disabled Kotlin incremental compilation in `android/gradle.properties` because this machine's project drive differs from the pub-cache drive.
