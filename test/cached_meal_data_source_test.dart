@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_application_1/models/meal.dart';
 import 'package:flutter_application_1/models/meal_fetch_result.dart';
-import 'package:flutter_application_1/services/cached_meal_data_source.dart';
-import 'package:flutter_application_1/services/meal_api_exception.dart';
+import 'package:flutter_application_1/data_sources/cached_meal_data_source.dart';
+import 'package:flutter_application_1/services/exceptions/meal_api_exception.dart';
 import 'package:flutter_application_1/services/meal_cache.dart';
-import 'package:flutter_application_1/services/meal_data_source.dart';
+import 'package:flutter_application_1/data_sources/meal_data_source.dart';
 
 class _FakeRemote implements MealDataSource {
   bool fail = false;

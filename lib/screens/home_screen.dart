@@ -5,18 +5,22 @@ import '../models/meal.dart';
 import '../state/favorites_providers.dart';
 import '../theme/app_theme.dart';
 import '../viewmodels/home_viewmodel.dart';
+import '../viewmodels/meal_plan_viewmodel.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/meal_card.dart';
 import '../widgets/progress_card.dart';
 import 'favorites_screen.dart';
+import 'meal_plan_generator_screen.dart';
 import 'recipe_details_screen.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   final HomeViewModel viewModel;
+  final MealPlanViewModel mealPlanViewModel;
 
   const HomeScreen({
     super.key,
     required this.viewModel,
+    required this.mealPlanViewModel,
   });
 
   @override
@@ -340,6 +344,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       backgroundColor: AppColors.background,
       selectedIndex: _selectedNavigationIndex,
       onDestinationSelected: (index) {
+        if (index == 1) {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => MealPlanGeneratorScreen(
+                viewModel: widget.mealPlanViewModel,
+              ),
+            ),
+          );
+          return;
+        }
+
         setState(() {
           _selectedNavigationIndex = index;
         });

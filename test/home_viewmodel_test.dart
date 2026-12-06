@@ -2,7 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_application_1/models/meal.dart';
 import 'package:flutter_application_1/models/meal_fetch_result.dart';
 import 'package:flutter_application_1/repositories/meal_repository.dart';
-import 'package:flutter_application_1/services/meal_api_exception.dart';
+import 'package:flutter_application_1/services/exceptions/meal_api_exception.dart';
+import 'package:flutter_application_1/services/meal_catalog_service.dart';
 import 'package:flutter_application_1/viewmodels/home_viewmodel.dart';
 
 class _FakeMealRepository implements MealRepository {
@@ -46,7 +47,9 @@ void main() {
 
   test('loads meals from the repository', () async {
     final viewModel = HomeViewModel(
-      mealRepository: _FakeMealRepository(meals: const [meal]),
+      mealService: MealCatalogService(
+        repository: _FakeMealRepository(meals: const [meal]),
+      ),
     );
 
     await viewModel.initialize();
@@ -58,8 +61,10 @@ void main() {
 
   test('network exceptions are exposed as a specific load failure', () async {
     final viewModel = HomeViewModel(
-      mealRepository: _FakeMealRepository(
-        error: const MealNetworkException(),
+      mealService: MealCatalogService(
+        repository: _FakeMealRepository(
+          error: const MealNetworkException(),
+        ),
       ),
     );
 
@@ -72,7 +77,9 @@ void main() {
 
   test('an empty result produces the explicit empty state', () async {
     final viewModel = HomeViewModel(
-      mealRepository: _FakeMealRepository(),
+      mealService: MealCatalogService(
+        repository: _FakeMealRepository(),
+      ),
     );
 
     await viewModel.initialize();
@@ -83,7 +90,9 @@ void main() {
 
   test('search filters the catalog and clearing restores it', () async {
     final viewModel = HomeViewModel(
-      mealRepository: _FakeMealRepository(meals: const [meal, other]),
+      mealService: MealCatalogService(
+        repository: _FakeMealRepository(meals: const [meal, other]),
+      ),
     );
     await viewModel.initialize();
 
@@ -101,8 +110,10 @@ void main() {
 
   test('cached results are reported to the UI', () async {
     final viewModel = HomeViewModel(
-      mealRepository: _CachedRepository(
-        _FakeMealRepository(meals: const [meal]),
+      mealService: MealCatalogService(
+        repository: _CachedRepository(
+          _FakeMealRepository(meals: const [meal]),
+        ),
       ),
     );
 
