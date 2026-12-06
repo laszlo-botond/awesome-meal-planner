@@ -191,4 +191,4 @@ leave that loop.
   renders day cards, a meal expands to show quantified ingredients and
   numbered steps and collapses back, and the "Meat in vegetarian plan" mode
   shows "Plan rejected by validation" with the exact offending term instead of
-  a plan. Screenshots are in `docs/screenshots/lab2/`.
+  a plan. Screenshots are in `docs/screenshots/lab3/`.
